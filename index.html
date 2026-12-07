@@ -113,11 +113,23 @@
     flex-wrap: wrap;
   }
 
-  /* 主題 9 顆按鈕 → 3×3 對稱排列 */
+  /* 主題 9 顆按鈕 → 3×3 對稱排列（minmax(0,1fr) 讓按鈕能隨螢幕縮小，不會溢出） */
   #theme {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+    min-width: 0;
+  }
+
+  /* 主題按鈕可以縮到欄寬以內，文字太多時自動換行 */
+  #theme .choice-btn {
+    min-width: 0;
+    width: 100%;
+    padding: 12px 4px;
+    font-size: clamp(0.95rem, 4.2vw, 1.2rem);
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 
   /* 隨機主題按鈕：橫跨整列，顯眼好按 */
@@ -480,6 +492,14 @@
   @media (max-width: 480px) {
     body { font-size: 19px; }
     .board { gap: 8px; }
+    /* 窄螢幕：縮小內距，讓主題九宮格有更多空間 */
+    .setup {
+      padding: 18px 14px;
+      margin: 10px;
+      width: calc(100% - 20px);
+    }
+    #difficulty-group, #theme-group { padding: 12px 10px; }
+    #theme { gap: 8px; }
     .rest-banner { padding: 12px 18px; gap: 10px; bottom: 14px; }
     .rest-banner strong { font-size: 1.18rem; }
     .rest-banner .rest-sub { font-size: .95rem; }
