@@ -90,6 +90,23 @@
     font-weight: bold;
   }
 
+  /* 1. 難度與 2. 主題用不同顏色區分，長者一眼就能分辨 */
+  #difficulty-group {
+    background: #fff4e3;
+    border: 2px solid #efc48d;
+    border-radius: 18px;
+    padding: 16px 18px;
+  }
+  #difficulty-group > label.title { color: #b56a12; }
+
+  #theme-group {
+    background: #e9f4ff;
+    border: 2px solid #a9cdf0;
+    border-radius: 18px;
+    padding: 16px 18px;
+  }
+  #theme-group > label.title { color: #1f6cab; }
+
   .choices {
     display: flex;
     gap: 12px;
@@ -101,6 +118,19 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
+  }
+
+  /* 隨機主題按鈕：橫跨整列，顯眼好按 */
+  #theme .choice-btn[data-val="random"] {
+    grid-column: 1 / -1;
+    background: #f3ecff;
+    border-color: #b9a3e3;
+    color: #5b3d94;
+  }
+  #theme .choice-btn[data-val="random"].selected {
+    background: #7b5bb8;
+    border-color: #7b5bb8;
+    color: #fff;
   }
 
   /* 難度與語音按鈕等寬，整齊對稱 */
@@ -166,7 +196,7 @@
     align-items: center;
     width: 100%;
     flex: 1;
-    padding: 10px 16px 24px;
+    padding: 10px 16px 16px;
   }
 
   .game.active { display: flex; }
@@ -216,9 +246,10 @@
     gap: 14px;
     --card-w: 120px;
     justify-content: center;
+    align-content: center;
     width: 100%;
     max-width: 900px;
-    margin-top: auto;
+    margin: auto;          /* 上下左右自動置中 */
   }
 
   .card {
@@ -406,9 +437,52 @@
 
   .toast.show { opacity: 1; top: 28px; }
 
+  /* ==================== 護眼提醒橫幅 ==================== */
+  .rest-banner {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 40px);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: min(92vw, 560px);
+    padding: 16px 26px;
+    border-radius: 18px;
+    border: 3px solid #e0a800;
+    background: linear-gradient(135deg, #fff8dc, #ffe9a8);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.28);
+    opacity: 0;
+    pointer-events: none;          /* 不擋翻牌、不中斷遊戲 */
+    transition: opacity .4s ease, transform .4s ease;
+    z-index: 70;
+  }
+
+  .rest-banner.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .rest-banner .rest-icon { font-size: 2.5rem; line-height: 1; }
+
+  .rest-banner .rest-text { display: flex; flex-direction: column; gap: 3px; }
+
+  .rest-banner strong {
+    font-size: 1.35rem;
+    color: #7a5200;
+  }
+
+  .rest-banner .rest-sub {
+    font-size: 1.02rem;
+    color: #8a6500;
+  }
+
   @media (max-width: 480px) {
     body { font-size: 19px; }
     .board { gap: 8px; }
+    .rest-banner { padding: 12px 18px; gap: 10px; bottom: 14px; }
+    .rest-banner strong { font-size: 1.18rem; }
+    .rest-banner .rest-sub { font-size: .95rem; }
   }
 </style>
 </head>
@@ -423,7 +497,7 @@
 <section class="setup" id="setup">
   <h2>開始前，先選擇玩法</h2>
 
-  <div class="choice-group">
+  <div class="choice-group" id="difficulty-group">
     <label class="title">1️⃣ 難度（翻幾張牌）</label>
     <div class="choices" id="difficulty">
       <button class="choice-btn selected" data-val="4">簡單<br>4 對 8 張</button>
@@ -432,7 +506,7 @@
     </div>
   </div>
 
-  <div class="choice-group">
+  <div class="choice-group" id="theme-group">
     <label class="title">2️⃣ 圖案主題</label>
     <div class="choices" id="theme">
       <button class="choice-btn selected" data-val="animal">🐻 動物</button>
@@ -444,10 +518,11 @@
       <button class="choice-btn" data-val="festival">🏮 節慶民俗</button>
       <button class="choice-btn" data-val="weather">☀️ 天氣</button>
       <button class="choice-btn" data-val="food">🍜 台灣美食</button>
+      <button class="choice-btn" data-val="random">🎲 隨機<br>每局自動更換主題</button>
     </div>
   </div>
 
-  <div class="choice-group">
+  <div class="choice-group" id="voice-group">
     <label class="title">3️⃣ 念牌語音（翻牌時念出名稱）</label>
     <div class="choices" id="voiceChoice">
       <button class="choice-btn" data-val="off">🔇 關閉</button>
@@ -464,7 +539,8 @@
     ② 兩張 <b>一樣</b> 就配對成功，牌會留下來。<br>
     ③ 不一樣會翻回去，<b>記住位置</b>，下次再試。<br>
     ④ 把 <b>全部配對</b> 就過關！沒有時間限制，慢慢來。😊<br>
-    ⑤ 翻開牌時會<b>念出名字</b>，可以在上方選 🔇 / 國語 / 台語。
+    ⑤ 翻開牌時會<b>念出名字</b>，可以在上方選 🔇 / 國語 / 台語。<br>
+    ⑥ 每玩 <b>20 分鐘</b>會提醒<b>眼睛休息一下</b>，遊戲不會中斷，可以放心繼續玩。
   </div>
 </section>
 
@@ -499,6 +575,15 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- 護眼提醒（每 20 分鐘，不會中斷遊戲） -->
+<div class="rest-banner" id="restBanner" role="status" aria-live="polite">
+  <span class="rest-icon">👀</span>
+  <div class="rest-text">
+    <strong>眼睛該休息一下囉！</strong>
+    <span class="rest-sub">看看遠方 20 秒、眨眨眼、動動肩頸</span>
+  </div>
+</div>
 
 <script>
 /* ==================== 主題資料（emoji + 名稱，幫助記憶） ==================== */
@@ -566,6 +651,13 @@ const TAI_AUDIO_FOLDER = {
   festival: "節慶民俗", weather: "天氣", food: "台灣美食"
 };
 
+/* 主題中文名稱（隨機模式提示用） */
+const THEME_LABELS = {
+  animal: "動物", fruit: "水果", daily: "生活物品",
+  plants: "花草樹木", vehicle: "交通工具", sea: "海洋生物",
+  festival: "節慶民俗", weather: "天氣", food: "台灣美食"
+};
+
 const PRAISES = [
   "您真厲害！記憶力一級棒！",
   "哇！這麼快就找到了，太棒了！",
@@ -577,6 +669,7 @@ const PRAISES = [
 /* ==================== 狀態 ==================== */
 let pairs = 4;            // 幾對
 let themeKey = "animal";
+let activeTheme = "animal"; // 實際使用的主題（隨機模式每局抽換）
 let voiceMode = localStorage.getItem("flipVoiceMode") || "mandarin"; // off | mandarin | taiwanese
 let flipped = [];         // 目前翻開的牌 index
 let matchedCount = 0;
@@ -659,7 +752,7 @@ function stopCurrentAudio() {
 function playBuiltinTai(soundKey) {
   return new Promise(resolve => {
     stopCurrentAudio();
-    const folder = TAI_AUDIO_FOLDER[themeKey];
+    const folder = TAI_AUDIO_FOLDER[activeTheme];
     if (!folder) { resolve(false); return; }
     try {
       const src = encodeURIComponent(folder) + "/" + encodeURIComponent(soundKey) + ".mp3";
@@ -693,11 +786,13 @@ $("againBtn").addEventListener("click", () => {
 });
 $("changeBtn").addEventListener("click", () => {
   $("doneOverlay").classList.remove("show");
+  resetRestTimer();
   $("game").classList.remove("active");
   $("setup").style.display = "block";
 });
 $("backBtn").addEventListener("click", () => {
   $("doneOverlay").classList.remove("show");
+  resetRestTimer();
   try { speechSynthesis.cancel(); } catch (e) {}
   stopCurrentAudio();
   $("game").classList.remove("active");
@@ -712,7 +807,10 @@ function showPeekIntro() {
   $("setup").style.display = "none";
   $("game").classList.add("active");
   layoutBoard();                    // 依目前螢幕大小排卡
-  showToast("🧠 請先記住所有的牌…");
+  startRestTimer();                 // 開始累計護眼提醒時間
+  showToast(themeKey === "random"
+    ? "🎲 本局主題：" + THEME_LABELS[activeTheme]
+    : "🧠 請先記住所有的牌…");
   // 全部翻開 5 秒
   document.querySelectorAll(".card").forEach(c => c.classList.add("flipped"));
   lockBoard = true;
@@ -725,7 +823,18 @@ function showPeekIntro() {
 
 /* ==================== 建立棋盤 ==================== */
 function buildBoard() {
-  const pool = [...THEMES[themeKey]];
+  // 隨機模式：每局自動抽一個主題（盡量不與上一局重複）
+  if (themeKey === "random") {
+    const keys = Object.keys(THEMES);
+    let pick;
+    do {
+      pick = keys[Math.floor(Math.random() * keys.length)];
+    } while (keys.length > 1 && pick === activeTheme);
+    activeTheme = pick;
+  } else {
+    activeTheme = themeKey;
+  }
+  const pool = [...THEMES[activeTheme]];
   // 隨機挑選 pairs 個
   shuffle(pool);
   const picked = pool.slice(0, pairs);
@@ -778,14 +887,17 @@ function buildBoard() {
    讓棋盤剛好裝進一個畫面，大螢幕變大、小螢幕變小，都不用捲動 */
 function layoutBoard() {
   if (!boardEl || !cardData.length) return;
+  if (!$("game").classList.contains("active")) return;
   const total = cardData.length;
   const rows = total / boardCols;
   const gap = window.innerWidth <= 480 ? 8 : 14;
   boardEl.style.gap = gap + "px";
 
   const availW = Math.min(window.innerWidth - 32, 900);          // 留點邊距
-  const boardTop = boardEl.getBoundingClientRect().top;
-  const availH = Math.max(window.innerHeight - boardTop - 20, 200);
+  // 可用高度 = 視窗高度 − HUD 底部（比用棋盤位置更穩定，翻轉時不會算錯）
+  const hud = document.querySelector("#game .hud");
+  const hudBottom = hud ? hud.getBoundingClientRect().bottom : 0;
+  const availH = Math.max(window.innerHeight - hudBottom - 36, 160);
 
   let w = Math.min(
     (availW - gap * (boardCols - 1)) / boardCols,
@@ -798,10 +910,22 @@ function layoutBoard() {
 }
 
 let resizeTimer = null;
-window.addEventListener("resize", () => {
+function scheduleLayout(delay = 120) {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(layoutBoard, 120);
+  resizeTimer = setTimeout(layoutBoard, delay);
+}
+window.addEventListener("resize", () => scheduleLayout(120));
+// 手機／平板翻轉：等瀏覽器尺寸穩定後再排一次，並補一次校正
+window.addEventListener("orientationchange", () => {
+  scheduleLayout(300);
+  setTimeout(layoutBoard, 700);
 });
+if (window.screen && screen.orientation && screen.orientation.addEventListener) {
+  screen.orientation.addEventListener("change", () => scheduleLayout(300));
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", () => scheduleLayout(150));
+}
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -920,6 +1044,42 @@ function showToast(msg) {
   t.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+/* ==================== 護眼提醒（每 20 分鐘，不打斷遊戲） ==================== */
+const REST_INTERVAL_SEC = 20 * 60;   // 20 分鐘
+let playSeconds = 0;
+let restTimer = null;
+let restHideTimer = null;
+
+function startRestTimer() {
+  if (restTimer) return;
+  restTimer = setInterval(() => {
+    if (document.hidden) return;                              // 分頁／App 在背景不計時
+    if (!$("game").classList.contains("active")) return;      // 不在遊戲中不計時
+    if ($("doneOverlay").classList.contains("show")) return;  // 過關畫面不計時
+    playSeconds++;
+    if (playSeconds >= REST_INTERVAL_SEC) {
+      playSeconds = 0;
+      showRestReminder();
+    }
+  }, 1000);
+}
+
+function showRestReminder() {
+  const banner = $("restBanner");
+  if (!banner) return;
+  banner.classList.add("show");
+  playSound("good");                       // 輕柔提示音
+  clearTimeout(restHideTimer);
+  restHideTimer = setTimeout(() => banner.classList.remove("show"), 15000); // 15 秒後自動消失
+}
+
+function resetRestTimer() {
+  playSeconds = 0;
+  clearTimeout(restHideTimer);
+  const b = $("restBanner");
+  if (b) b.classList.remove("show");
 }
 
 /* ==================== 語音初始化 ==================== */
